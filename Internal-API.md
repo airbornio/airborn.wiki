@@ -1,0 +1,201 @@
+# Intro
+
+The APIs meant for apps, notably [Device Storage](https://developer.mozilla.org/en-US/docs/Web/API/Device_Storage_API), are not implemented directly on top of S3 (which is where we store all files). Instead, they are built on top of an internal API.
+
+# Usage
+
+Let's say you want to use `fs.putFile()`. All fs.* functions are implemented in `core.js`. That means that if you want to use it inside `core.js`, you can just call `putFile()` (without `fs.`).
+
+If you want to use it in `laskyawm.js`, though, you might have to define it first (if it isn't already). Look at `getFile` for inspiration.
+
+If you want to use it in `compat.js`, you have to say `airborn.fs.putFile()`.
+
+Similarly for `wm.*` functions, except those are defined in `laskyawm.js`.
+
+## Adding a new API function
+
+To add a `fs.*` function, define a global function in `core.js`, add its name to the whitelist in `core.js`, and add a call to `addAction()` in `compat.js`.
+
+To add a `wm.*` function, define a global function in `laskyawm.js`, add a case in the 'message' event handler, and add a call to `addAction()` in `compat.js`.
+
+# Functions
+
+## `fs.*`
+
+### `fs.getFile`
+
+`fs.getFile(file, [options], [callback(contents, err)])`
+
+Read a file.
+
+`file` is an absolute path to the file.
+
+`options` is an optional object.  
+`options.codec` is the encoding you want to get the file decoded from. The default is `'utf8String'`. Supported codecs:
+
+- `arrayBuffer`
+- `base64`
+- `base64url`: Same as base64, but with a slightly different alphabet.
+- `blob`: Currently only supported in `putFile()` (and then only in `compat.js`), not in `getFile()`.
+- `dir`: The internal encoding of directories. Decoded, this is an object with filenames as keys and an object with attributes as values. Encoded, this is currently yaml, but don't rely on it.
+- `hex`
+- `raw`: Use this if you don't care what you get, as long as you can pass it to `putFile`. Currently the same as `sjcl`.
+- `sjcl`: The internal encoding used by sjcl, the encryption library we use.
+- `utf8String`: An UTF8 string. This codec throws if `file` is not valid UTF8, in which case `callback` is not called.
+- `yaml`: Encodes an object to yaml and decodes vice versa.
+
+If there was a network error, `contents` is `null` and `err` is an object with `'status'` and `'statusText'` properties.
+
+### `fs.putFile`
+
+`fs.putFile(file, [options], contents, [attributes], [callback(contents, err)])`
+
+`file` is an absolute path to the file.
+
+`options` is an optional object. If you don't pass `options`, though, `contents` has to be a string.  
+`options.codec` is the codec you want to encode `contents` with. The default is `'utf8String'`.
+
+`attributes` is an object with attributes to be associated with the file.
+
+If you want to store non-standard attributes, please store them in an object called `attributes.user` (for user-defined attributes) or `attributes.x` (for anything else).
+
+If you overwrite an existing file, the attributes are added to the ones the file already has. This also works for nested objects (e.g. `attributes.user`). If you want to delete an attribute, add it in the object with a value of `undefined`.
+
+`callback` is called with no arguments. If there was a network error, `callback` isn't called. (Issue #2)
+
+### `fs.prepareFile`
+
+`fs.prepareFile(file, callback(contents), progress(filesDownloaded, totalFiles))`
+
+Because all html, js and css files of an app are stored in the user's Airborn itself, we can't slap an html file in an iframe and be done with it. All references to js and css files have to be followed and replaced with an inline url. Currently, a `data:` uri is used, although soon we hope to switch to Object URLs and later Service Workers.
+
+`fs.prepareFile` downloads a file and passes it to `fs.prepareString`.
+
+### `fs.prepareString`
+
+`fs.prepareString(contents, options, callback(contents), progress(filesDownloaded, totalFiles))`
+
+Scans an html or css string (`contents`) for references to other app-local files, downloads them, and replaces them with a `data:` uri as returned by `fs.prepareUrl`.
+
+### `fs.prepareUrl`
+
+`fs.prepareUrl(url, options, callback(url), progress(filesDownloaded, totalFiles))`
+
+Downloads the file at `url`.  
+If `url` is relative, it is resolved relative to `options.relativeParent`.  
+If `url` is absolute, it is resolved relative to `options.absoluteParent`.
+
+If `url` is a html file, and you pass `options.csp`, a meta tag with that [CSP](https://developer.mozilla.org/en-US/docs/Web/Security/CSP) is added.
+
+`totalFiles` is not stable across calls to `progress`. As more files are discovered that have to be `prepare`d, `totalFiles` might increase. Thus, `filesDownloaded / totalFiles` might decrease. However, if you're going to pass that number to `wm.setProgress`, you don't have to worry about it, since that function already takes care of this situation.
+
+### `fs.startTransaction`
+
+`fs.startTransaction()`
+
+If you're going to do multiple file operations, you can wrap them in `fs.startTransaction()` and `fs.endTransaction()`. Currently, this doesn't have much effect: S3 doesn't support transactions, and neither do we (at the moment).
+
+It does have a (small) performance benefit: normally, after a call to `putFile()`, Airborn will wait (100 ms, currently) for more calls to `putFile()` and automatically wraps them together in what it calls a transaction (allowing it to update the folder hierarchy only once). If you call these functions manually, you don't pay these 100 ms.
+
+Warning: as long as you haven't called `fs.endTransaction` (or it is called automatically, after 100 ms, but don't depend on this happening at all) no `callback`s for `putFile()` will be called. So don't, for example, wait until all `callback`s for `putFile()` have fired before calling `endTransaction`.
+
+Warning 2: calls to `startTransaction` and `endTransaction` cannot currently be nested. For example, if you call `startTransaction` twice and `endTransaction` once, all files written up to that point will be uploaded and a second call to `endTransaction` will have no effect.
+
+### `fs.endTransaction`
+
+End a transaction as started by `fs.startTransaction`.
+
+### `fs.listenForFileChanges`
+
+`fs.listenForFileChanges(listener(path, reason))`
+
+`path` is the absolute path that has changed. This may be either a file or a directory, in which case it means any of its descendants have been added, changed, or removed.
+
+`reason` is one of:
+
+- `'added'`
+- `'modified'`
+- `'deleted'` (Not currently implemented.)
+
+## `wm.*`
+
+### `wm.focus`
+
+`wm.focus()`
+
+Brings the window to the foreground.
+
+### `wm.reportClicked`
+
+`wm.reportClicked()`
+
+Report that the user has clicked inside the window. Please do not use this unless that actually happened. If `wm.focus` does not do what you want, propose to add another API function.
+
+### `wm.setTitle`
+
+`wm.setTitle(url)`
+
+Set the title of the tab. Currently this also changes the browser window's title.
+
+### `wm.setIcon`
+
+`wm.setIcon(url)`
+
+Set the icon of the window. Currently this does not change the browser window's icon.
+
+### `wm.openFile`
+
+`wm.openFile(path, [target], [options])`
+
+Will probably be deprecated by [Web Activities](https://developer.mozilla.org/en-US/docs/Web/API/Web_Activities).
+
+Open the file at `path` in an appropriate viewer or editor.
+
+`target` can be:
+- An action, as defined in `filetypes`, such as `'view'`, `'edit'` or `'install'`.
+- The string `'replace'` (if called from `compat.js`), in which case the file is opened in the calling tab.
+- A path to an app, such as `'/Apps/fancyedit/'`.
+
+`options` can only be used from `laskyawm.js`.
+
+If `options.callback` is set, it is called with (iframeWin, tab, div).
+
+The options of `wm.openWindow` also work here.
+
+### `wm.openWindow`
+
+`wm.openWindow(appPath, options, callback(iframeWin, tab, div))`
+
+If `options.targetDiv` is not set, a new window is opened.
+If `options.targetDiv` is set and `options.innewtab` is set, a new tab in the existing window is opened.
+If `options.targetDiv` is set and `options.targetTab` is set, the app is loaded in that tab.
+
+If `options.originDiv` is set, the new window is positioned near that window.
+
+The options from `wm.showProgress`/`wm.setProgress`/`wm.hideProgress` also work here.
+
+### `wm.showProgress`
+
+`wm.showProgress(options)`
+
+Start showing a progress bar.
+
+`options.loaderElm` is the element around which to show a progress bar. For example, around the location bar is a loaderElm with the class 'loader'.
+
+### `wm.setProgress`
+
+`wm.setProgress(fraction, options)`
+
+Set the location bar progress to `fraction` (from 0 to 1).
+
+The options from `wm.showProgress` also work here.
+
+### `wm.hideProgress`
+
+`wm.hideProgress(options)`
+
+Stop showing a progress bar.
+
+If `options.loaderHighlight` is not `false`, it also shows a brief fadeout animation indicating that an operation has finished.
+
+The options from `wm.showProgress` also work here.
