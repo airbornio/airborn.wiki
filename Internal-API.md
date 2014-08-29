@@ -133,7 +133,7 @@ Report that the user has clicked inside the window. Please do not use this unles
 
 ### `wm.setTitle`
 
-`wm.setTitle(url)`
+`wm.setTitle(title)`
 
 Set the title of the tab. Currently this also changes the browser window's title.
 
@@ -180,7 +180,7 @@ The options from `wm.showProgress`/`wm.setProgress`/`wm.hideProgress` also work 
 
 Start showing a progress bar.
 
-`options.loaderElm` is the element around which to show a progress bar. For example, around the location bar is a loaderElm with the class 'loader'.
+`options.loaderElm` is the loader element to use. For example, around the location bar is a loaderElm with the class `'loader'`.
 
 ### `wm.setProgress`
 
