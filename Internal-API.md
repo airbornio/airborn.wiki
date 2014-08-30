@@ -10,6 +10,8 @@ If you want to use it in `laskyawm.js`, though, you might have to define it firs
 
 If you want to use it in `compat.js`, you have to say `airborn.fs.putFile()`.
 
+Similarly for `core.*` functions, except those aren't accessible inside `compat.js`.
+
 Similarly for `wm.*` functions, except those are defined in `laskyawm.js`.
 
 ## Adding a new API function
@@ -135,7 +137,7 @@ Report that the user has clicked inside the window. Please do not use this unles
 
 `wm.setTitle(title)`
 
-Set the title of the tab. Currently this also changes the browser window's title.
+Set the title of the tab. Currently this also changes the browser window's title with `core.setTitle`.
 
 ### `wm.setIcon`
 
@@ -199,3 +201,17 @@ Stop showing a progress bar.
 If `options.loaderHighlight` is not `false`, it also shows a brief fadeout animation indicating that an operation has finished.
 
 The options from `wm.showProgress` also work here.
+
+## `core.*`
+
+### `core.setTitle`
+
+`core.setTitle([title])`
+
+Set the browser window's title to `title + ' - Airborn'`, or simply `'Airborn'` if you pass a falsy (empty) `title`.
+
+### `core.setIcon`
+
+`core.setIcon(url)`
+
+Set the browser window's favicon to `url`.
