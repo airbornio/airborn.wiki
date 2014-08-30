@@ -215,3 +215,11 @@ Set the browser window's title to `title + ' - Airborn'`, or simply `'Airborn'` 
 `core.setIcon(url)`
 
 Set the browser window's favicon to `url`.
+
+### `core.logout`
+
+`core.logout()`
+
+Logout from Airborn and refresh the page.
+
+Note: the window manager should probably individually close all windows first, to give windows a chance to alert about non-saved changes. `laskyawm` doesn't do this yet, though.
