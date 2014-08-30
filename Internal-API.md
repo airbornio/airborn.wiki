@@ -83,7 +83,7 @@ Scans an html or css string (`contents`) for references to other app-local files
 
 Downloads the file at `url`.  
 If `url` is relative, it is resolved relative to `options.relativeParent`.  
-If `url` is absolute, it is resolved relative to `options.absoluteParent`.
+If `url` is absolute, it is resolved relative to `options.rootParent`.
 
 If `url` is a html file, and you pass `options.csp`, a meta tag with that [CSP](https://developer.mozilla.org/en-US/docs/Web/Security/CSP) is added.
 
