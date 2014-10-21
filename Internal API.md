@@ -4,7 +4,7 @@ The APIs meant for apps, notably [Device Storage](https://developer.mozilla.org/
 
 # Usage
 
-Let's say you want to use `fs.putFile()`. All fs.* functions are implemented in `core.js`. That means that if you want to use it inside `core.js`, you can just call `putFile()` (without `fs.`).
+Let's say you want to use `fs.putFile()`. All `fs.*` functions are implemented in `core.js`. That means that if you want to use it inside `core.js`, you can just call `putFile()` (without `fs.`).
 
 If you want to use it in `laskyawm.js`, though, you might have to define it first (if it isn't already). Look at `getFile` for inspiration.
 
@@ -38,19 +38,20 @@ Read a file.
 - `arrayBuffer`
 - `base64`
 - `base64url`: Same as base64, but with a slightly different alphabet.
-- `blob`: Currently only supported in `putFile()` (and then only in `compat.js`), not in `getFile()`.
+- `blob`: Currently only supported in `putFile()` (and then only in `compat.js`), not in `getFile()`. This codec automatically sets `attributes.type` to `blob.type`.
 - `dir`: The internal encoding of directories. Decoded, this is an object with filenames as keys and an object with attributes as values. Encoded, this is currently yaml, but don't rely on it.
 - `hex`
+- `json` and `prettyjson`
 - `raw`: Use this if you don't care what you get, as long as you can pass it to `putFile`. Currently the same as `sjcl`.
 - `sjcl`: The internal encoding used by sjcl, the encryption library we use.
-- `utf8String`: An UTF8 string. This codec throws if `file` is not valid UTF8, in which case `callback` is not called.
+- `utf8String`: An UTF8 string.
 - `yaml`: Encodes an object to yaml and decodes vice versa.
 
-If there was a network error, `contents` is `null` and `err` is an object with `'status'` and `'statusText'` properties.
+If there was a network error, or the file could not be decrypted, or the file could not be decoded as valid utf8/json/etc., `contents` is `null` and `err` is an object with `'status'` and `'statusText'` properties.
 
 ### `fs.putFile`
 
-`fs.putFile(file, [options], contents, [attributes], [callback(contents, err)])`
+`fs.putFile(file, [options], contents, [attributes], [callback(err)])`
 
 `file` is an absolute path to the file.
 
@@ -59,21 +60,41 @@ If there was a network error, `contents` is `null` and `err` is an object with `
 
 `attributes` is an object with attributes to be associated with the file.
 
-If you want to store non-standard attributes, please store them in an object called `attributes.user` (for user-defined attributes) or `attributes.x` (for anything else).
+If you want to store non-standard attributes, please store them in an object called `attributes.user` (for file attributes settable by a user, such as mp3 ratings) or `attributes.x` (for anything else). If the attributes are very specific to your app, you can also put them in `attributes.x.nameOfYourApp`. Keep in mind that other apps can still access and modify those attributes, though, so don't trust their contents.
 
 If you overwrite an existing file, the attributes are added to the ones the file already has. This also works for nested objects (e.g. `attributes.user`). If you want to delete an attribute, add it in the object with a value of `undefined`.
 
-`callback` is called with no arguments. If there was a network error, `callback` isn't called. (Issue #2)
+If there was a network error, `err` is an object with `'status'` and `'statusText'` properties.
+
+**Warning:** `getFile()` and `putFile()` are prone to race conditions. For example, in `compat.js`, don't do something like this:
+
+	// This function by itself is okay:
+	function updateSettings(key, value, callback) {
+		airborn.fs.getFile('/tmp/settings', {codec: 'json'}, function(settings) {
+			settings[key] = value;
+			airborn.fs.putFile('/tmp/settings', {codec: 'json'}, settings, callback);
+		});
+	}
+	
+	// But if you call it twice...
+	                        // settings = {a: 1}
+	updateSettings('b', 2); // settings = {a: 1, b: 2}
+	updateSettings('c', 3); // settings = {a: 1, c: 3} (Oops!)
+	
+	// Instead, put the calls in a queue and run them sequentially.
+	// In core.js, the above code is safe though.
+
+Note: when calling `putFile()` multiple times, uploading files happens in stages. All calls to `callback`s will probably be clustered at the end of the upload process, making them useless for a progress indication.
 
 ### `fs.prepareFile`
 
 `fs.prepareFile(file, callback(contents), progress(filesDownloaded, totalFiles))`
 
-Because all html, js and css files of an app are stored in the user's Airborn itself, we can't slap an html file in an iframe and be done with it. All references to js and css files have to be followed and replaced with an inline url. Currently, a `data:` uri is used, although soon we hope to switch to Object URLs and later Service Workers.
+Because all html, js and css files of an app are stored in the user's Airborn itself, we can't slap an html file in an iframe and be done with it. All references to js and css files have to be followed and replaced with an inline url. Currently, a combination of `data:` URLs and Object URLs is used, although we hope to switch to Service Workers at some point.
 
 `fs.prepareFile` downloads a file and passes it to `fs.prepareString`.
 
-Warning: see warnings for `fs.prepareString`.
+**Warning:** see warning for `fs.prepareString`.
 
 ### `fs.prepareString`
 
@@ -81,7 +102,7 @@ Warning: see warnings for `fs.prepareString`.
 
 Scans an html or css string (`contents`) for references to other app-local files, downloads them, and replaces them with a `data:` uri as returned by `fs.prepareUrl`.
 
-Warning: see warnings for `fs.prepareUrl`.
+**Warning:** see warning for `fs.prepareUrl`.
 
 ### `fs.prepareUrl`
 
@@ -93,9 +114,9 @@ If `url` is absolute, it is resolved relative to `options.rootParent`.
 
 If `url` is a html file, and you pass `options.csp`, a meta tag with that [CSP](https://developer.mozilla.org/en-US/docs/Web/Security/CSP) is added.
 
-Warning 1: `prepareUrl` will, when `url` is a `.html` file, continue to call `progress` after calling `callback`. Therefore, for the `fs.prepare*` functions, you should not call `wm.hideProgress` on `callback`. Instead, wait for a call to `progress` where `filesDownloaded / totalFiles === 1`.
+Note: `prepareUrl` will, when `url` is a `.html` file, use a two-step bootstrap process. It will not call `progress()`, and instead call `callback()` with a simple html file which will call `fs.prepareFile` with `options.bootstrap` set to `false`, and will also call `wm.showProgress`/`wm.setProgress`/`wm.hideProgress`.
 
-Warning 2: `totalFiles` is not stable across calls to `progress`. As more files are discovered that have to be `prepare`d, `totalFiles` might increase. Thus, `filesDownloaded / totalFiles` might decrease. However, if you're going to pass that number to `wm.setProgress`, that function already takes care of this situation, by ignoring decreased values of its first argument.
+**Warning:** `totalFiles` is not stable across calls to `progress`. As more files are discovered that have to be `prepare`d, `totalFiles` might increase. Thus, `filesDownloaded / totalFiles` might decrease. However, if you're going to pass that number to `wm.setProgress`, that function already takes care of this situation, by ignoring decreased values of its first argument.
 
 ### `fs.startTransaction`
 
@@ -105,9 +126,9 @@ If you're going to do multiple file operations, you can wrap them in `fs.startTr
 
 It does have a (small) performance benefit: normally, after a call to `putFile()`, Airborn will wait (100 ms, currently) for more calls to `putFile()` and automatically wraps them together in what it calls a transaction (allowing it to update the folder hierarchy only once). If you call these functions manually, you don't pay these 100 ms.
 
-Warning: as long as you haven't called `fs.endTransaction` (or it is called automatically, after 100 ms, but don't depend on this happening at all) no `callback`s for `putFile()` will be called. So don't, for example, wait until all `callback`s for `putFile()` have fired before calling `endTransaction`.
+Note: as long as you haven't called `fs.endTransaction` (or it is called automatically, after 100 ms, but don't depend on this happening at all) no `callback`s for `putFile()` will be called. So don't, for example, wait until all `callback`s for `putFile()` have fired before calling `endTransaction`.
 
-Warning 2: calls to `startTransaction` and `endTransaction` cannot currently be nested. For example, if you call `startTransaction` twice and `endTransaction` once, all files written up to that point will be uploaded and a second call to `endTransaction` will have no effect.
+**Warning:** calls to `startTransaction` and `endTransaction` cannot currently be nested. For example, if you call `startTransaction` twice and `endTransaction` once, all files written up to that point will be uploaded and a second call to `endTransaction` will have no effect.
 
 ### `fs.endTransaction`
 
