@@ -39,7 +39,7 @@ Read a file.
 - `base64`
 - `base64url`: Same as base64, but with a slightly different alphabet.
 - `blob`: Currently only supported in `putFile()` (and then only in `compat.js`), not in `getFile()`. This codec automatically sets `attributes.type` to `blob.type`.
-- `dir`: The internal encoding of directories. Decoded, this is an object with filenames as keys and an object with attributes as values. Encoded, this is currently yaml, but don't rely on it.
+- `dir`: The internal encoding of directories. Decoded, this is an object with filenames as keys and an object with attributes as values. Encoded, this is currently yaml, but don't rely on it. You *can* rely on support for `Date` objects, though.
 - `hex`
 - `json` and `prettyjson`
 - `raw`: Use this if you don't care what you get, as long as you can pass it to `putFile`. Currently the same as `sjcl`.
@@ -66,6 +66,8 @@ If you overwrite an existing file, the attributes are added to the ones the file
 
 If there was a network error, `err` is an object with `'status'` and `'statusText'` properties.
 
+Note: when calling `putFile()` multiple times, uploading files happens in stages. All calls to `callback`s will probably be clustered at the end of the upload process, making them useless for a progress indication.
+
 **Warning:** `getFile()` and `putFile()` are prone to race conditions. For example, in `compat.js`, don't do something like this:
 
 	// This function by itself is okay:
@@ -83,8 +85,6 @@ If there was a network error, `err` is an object with `'status'` and `'statusTex
 	
 	// Instead, put the calls in a queue and run them sequentially.
 	// In core.js, the above code is safe though.
-
-Note: when calling `putFile()` multiple times, uploading files happens in stages. All calls to `callback`s will probably be clustered at the end of the upload process, making them useless for a progress indication.
 
 ### `fs.prepareFile`
 
