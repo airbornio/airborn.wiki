@@ -15,17 +15,21 @@ If your details are still stored in `sessionStorage` or `localStorage` (dependin
 
 # `init.js`
 
-`init.js` downloads, decrypts and globally `eval()`s `core.js`, and also hides the login form.
+`init.js` downloads, decrypts and globally `eval()`s `core.js` and `startup.js`, and also hides the login form.
 
-# `core.js`
+# `core.js` and `startup.js`
 
 After you're fully logged in, `core.js` now lives directly at `window.top` (not inside a sandbox). It handles access to your files, all messages sent to `window.top`, setting browser window properties, and logging out again.
+
+The distinction between `core.js` and `startup.js` is that `core.js` is supposed to only provide functionality, while `startup.js` actually does something with it. It can be viewed as a sort of `function main() {}`.
+
+Elsewhere, "`core.js`" is used to refer to both `core.js` and `startup.js`. 
 
 # `laskyawm.js`
 
 `core.js` also opens a sandboxed `<iframe>` with `laskyawm.html` (and `laskyawm.js`) in it.
 
-`laskyawm.js` creates the app launcher in the top left corner and creates and manages all windows and tabs that you open.
+`laskyawm.js` creates the app launcher and creates and manages all windows and tabs that you open.
 
 # `compat.js`
 
