@@ -14,6 +14,4 @@ All files and directories have an accompanying history directory located at `pat
 
 Warning: if you call `putFile()` with a path inside a `.history/` directory, you're doing a potentially destructive operation.
 
-Versions, by default, are named `'v123' + extension(path)`. E.g. the third version of `test.txt` would be called `v3.txt`. If you then delete `v1.txt` and `v2.txt`, the fourth version will still be called `v4.txt` (since `v3.txt` still exists).
-
-In the future, the plan is to add identifiers to this so you can have e.g. `v2-desktop.txt`, `v3-desktop.txt` and `v3-laptop.txt` and then merge those into `v4-desktop.js`.
+Versions, by default, are named `'v123'[ + '-' + versionSource] + extension(path)`. E.g. the third version of `test.txt` would be called `v3.txt`. If you then delete `v1.txt` and `v2.txt`, the fourth version will still be called `v4.txt` (since `v3.txt` still exists). The optional `versionSource` indicates where the version was created, e.g. `laptop` or `upstream`.
