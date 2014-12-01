@@ -6,7 +6,6 @@ Airborn does not implement all Web APIs, though. On top of the ones desktop brow
   - No `navigator.getDeviceStorages()` yet
   - No `add()`, `getEditable()` or `enumerateEditable()` yet
   - It doesn't trigger `'change'` events for deleted files yet.
-  - The paths returned by `get()` and `enumerate()` are currently Airborn-paths instead of Device Storage-paths.
 - `localStorage`
   - But no `sessionStorage` or `document.cookie` yet
   - In Chrome this works by replacing `'localStorage'` identifiers with `'airborn_localStorage'` in `.js` files, to work around https://crbug.com/107178 / https://crbug.com/172501.
