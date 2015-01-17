@@ -48,4 +48,4 @@ This files and its API is unstable, although it won't change often as per [HCS](
 
 ## `core.js`
 
-The API defined in this function is part of the [Internal API](https://github.com/twiss/airborn/wiki/Internal-API). Please only use the functions described on that page.
+The API defined in this file is part of the [Internal API](https://github.com/twiss/airborn/wiki/Internal-API). Please only use the functions described on that page.
