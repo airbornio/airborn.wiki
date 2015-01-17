@@ -19,7 +19,7 @@ The File History App shows only your files which are on the storage called "sdca
 
 ## How do I navigate to find my files?
 
-Names ending in "/" are directories. Click on them to enter that directory. Click on "One level up" to go out of the directory again. "One level up" is not visible in the outermost directory.
+Names ending in "/" are directories. Click on them to enter that directory. Click on "⇡ One level up" to go out of the directory again. "⇡ One level up" is not visible in the outermost directory.
 
 ## How do I restore a previous version of a file?
 
