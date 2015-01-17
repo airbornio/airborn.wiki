@@ -1,5 +1,7 @@
 Instead of interfacing with airborn-server directly, most of which is undocumented, we recommend you to include and interface with `airborn-server/login.js` and `airborn/core.js`.
 
+**Note: please email us with questions about licensing and trademarks. We haven't made up our minds yet.**
+
 ## `login.js`
 
 This files and its API is unstable, although it won't change often as per [HCS](https://github.com/twiss/hcs/). Update it often. It defines the following function:
