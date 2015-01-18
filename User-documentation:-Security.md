@@ -10,6 +10,8 @@
 4. Use Aiborn with Firefox with [this addon][] installed
 
 
+<img align="right" src="/airbornos/airborn/wiki/images/client-side-encryption.png">
+
 ## What we did, or What we can't see
 
 All your files are encrypted with your password before they are uploaded
