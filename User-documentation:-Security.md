@@ -20,7 +20,7 @@ called.
 
 Most of the code of Airborn OS is also encrypted and stored with your
 files. This means we can't change what your Airborn OS does and shares with
-us without your permission (by clicking Update). We say most code
+us without your permission (by clicking Update, or by having autoupdating enabled). We say most code
 because there also needs to be some unencrypted code which decrypts the
 rest of the code. To protect that code as well, you need to install
 [this addon][].
